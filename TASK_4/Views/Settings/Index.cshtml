@@ -1,0 +1,158 @@
+@{
+    ViewData["Title"] = "Settings";
+}
+
+<h1>Настройки ходов</h1>
+
+<div id="moves"></div>
+
+<button onclick="addMove()">Добавить ход</button>
+<button onclick="saveMoves()">Сохранить настройки</button>
+
+<p id="message"></p>
+
+<style>
+    #moves {
+        max-width: 500px;
+        margin: 20px 0;
+    }
+
+    .move {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px;
+        margin-bottom: 8px;
+        background: #eeeeee;
+        border-radius: 6px;
+        cursor: grab;
+    }
+
+        .move input {
+            flex: 1;
+            padding: 6px;
+        }
+
+        .move button {
+            cursor: pointer;
+        }
+
+    .dragging {
+        opacity: 0.4;
+    }
+</style>
+
+<script>
+    let moves = [];
+
+    async function loadMoves() {
+        const response = await fetch("/api/Moves");
+        moves = await response.json();
+        renderMoves();
+    }
+
+    function renderMoves() {
+        const container = document.getElementById("moves");
+        container.innerHTML = "";
+
+        moves.forEach((move, index) => {
+            const item = document.createElement("div");
+            item.className = "move";
+            item.draggable = true;
+            item.dataset.index = index;
+
+            const input = document.createElement("input");
+            input.value = move.name;
+
+            input.addEventListener("input", () => {
+                moves[index].name = input.value;
+            });
+
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Удалить";
+            deleteButton.onclick = () => deleteMove(index);
+
+            item.appendChild(input);
+            item.appendChild(deleteButton);
+
+            item.addEventListener("dragstart", () => {
+                item.classList.add("dragging");
+            });
+
+            item.addEventListener("dragend", () => {
+                item.classList.remove("dragging");
+            });
+
+            item.addEventListener("dragover", event => {
+                event.preventDefault();
+            });
+
+            item.addEventListener("drop", event => {
+                event.preventDefault();
+
+                const fromIndex = Number(
+                    document.querySelector(".dragging").dataset.index
+                );
+
+                const toIndex = index;
+
+                const [movedMove] = moves.splice(fromIndex, 1);
+                moves.splice(toIndex, 0, movedMove);
+
+                renderMoves();
+            });
+
+            container.appendChild(item);
+        });
+    }
+
+    async function addMove() {
+        const response = await fetch("/api/Moves/generate-name");
+
+        if (!response.ok) {
+            document.getElementById("message").textContent =
+                "Не удалось сгенерировать название";
+            return;
+        }
+
+        const name = await response.text();
+
+        const newId = moves.length === 0
+            ? 1
+            : Math.max(...moves.map(move => move.id)) + 1;
+
+        moves.push({
+            id: newId,
+            name: name
+        });
+
+        renderMoves();
+    }
+
+    function deleteMove(index) {
+        moves.splice(index, 1);
+        renderMoves();
+    }
+
+    async function saveMoves() {
+        const response = await fetch("/api/Moves/settings", {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(moves)
+        });
+
+        const message = document.getElementById("message");
+
+        if (!response.ok) {
+            const error = await response.text();
+            message.textContent = error;
+            return;
+        }
+
+        message.textContent = "Настройки успешно сохранены!";
+    }
+
+    loadMoves();
+</script>

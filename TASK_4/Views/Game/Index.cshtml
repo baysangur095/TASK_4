@@ -1,0 +1,136 @@
+﻿
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Rock Paper Scissors</title>
+    <a href="/Settings">Настройки ходов</a>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 70px;
+            background: #f4f4f4;
+        }
+
+        button {
+            padding: 12px 24px;
+            margin: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #moves button {
+            background: white;
+            border: 1px solid #333;
+            border-radius: 6px;
+        }
+
+        #result {
+            margin-top: 25px;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        #hmac {
+            overflow-wrap: anywhere;
+            max-width: 600px;
+            margin: 15px auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Rock Paper Scissors</h1>
+
+    <button id="startButton" onclick="startGame()">
+        Начать игру
+    </button>
+
+    <p id="hmac"></p>
+
+    <h2>Выбери ход:</h2>
+    <div id="moves"></div>
+
+    <div id="result"></div>
+
+    <script>
+        let currentRoundId = null;
+
+        async function loadMoves() {
+            const response = await fetch("/api/Moves");
+            const moves = await response.json();
+
+            const container = document.getElementById("moves");
+            container.innerHTML = "";
+
+            moves.forEach(move => {
+                const button = document.createElement("button");
+
+                button.textContent = move.name;
+                button.onclick = () => finishGame(move.id);
+
+                container.appendChild(button);
+            });
+        }
+
+        async function startGame() {
+            const response = await fetch("/api/Game/start", {
+                method: "POST"
+            });
+
+            if (!response.ok) {
+                alert("Не удалось начать игру");
+                return;
+            }
+
+            const round = await response.json();
+
+            currentRoundId = round.id;
+
+            document.getElementById("hmac").textContent =
+                "HMAC: " + round.hmac;
+
+            document.getElementById("result").textContent =
+                "Раунд начался! Выбирай ход.";
+
+            document.getElementById("startButton").disabled = true;
+        }
+
+        async function finishGame(playerMoveId) {
+            if (currentRoundId === null) {
+                alert("Сначала начни игру!");
+                return;
+            }
+
+            const response = await fetch("/api/Game/finish", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    roundId: currentRoundId,
+                    playerMoveId: playerMoveId
+                })
+            });
+
+            const data = await response.json();
+
+            document.getElementById("result").textContent =
+                "Результат: " + data.result +
+                " | Компьютер выбрал: " + data.computerMove;
+
+            document.getElementById("hmac").textContent =
+                "Secret Key: " + data.secretKey;
+
+            currentRoundId = null;
+            document.getElementById("startButton").disabled = false;
+        }
+
+        window.addEventListener("pageshow", loadMoves);
+    </script>
+
+</body>
+</html>
