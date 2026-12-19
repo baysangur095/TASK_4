@@ -122,14 +122,37 @@ namespace TASK_4.Services
 
         public string SaveMoves(List<Move> newMoves)
         {
-            if (newMoves == null || newMoves.Count < 3 || newMoves.Count % 2 == 0)
+            if (newMoves == null)
             {
-                return "Количество ходов должно быть нечётным и не меньше трёх";
+                return "Список ходов не может быть пустым";
+            }
+
+            if (newMoves.Count < 3)
+            {
+                return "Необходимо добавить минимум три хода";
+            }
+
+            if (newMoves.Count % 2 == 0)
+            {
+                return "Количество ходов должно быть нечётным";
+            }
+
+            if (newMoves.Any(move => move == null))
+            {
+                return "Список не может содержать пустые элементы";
             }
 
             if (newMoves.Any(move => string.IsNullOrWhiteSpace(move.Name)))
             {
                 return "Названия ходов не могут быть пустыми";
+            }
+
+            if (newMoves
+                .Select(move => move.Name.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Count() != newMoves.Count)
+            {
+                return "Названия ходов не должны повторяться";
             }
 
             if (newMoves.Select(move => move.Id).Distinct().Count() != newMoves.Count)

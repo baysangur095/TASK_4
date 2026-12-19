@@ -1,45 +1,111 @@
-@{
-    ViewData["Title"] = "Settings";
-}
+﻿<div class="settings-page">
+    <div class="container py-5">
 
-<h1>��������� �����</h1>
+        <div class="text-center mb-4">
+            <a href="/" class="btn btn-outline-light mb-3">
+                Вернуться к игре
+            </a>
 
-<div id="moves"></div>
+            <h1 class="display-5 fw-bold text-white">
+                Настройки ходов
+            </h1>
 
-<button onclick="addMove()">�������� ���</button>
-<button onclick="saveMoves()">��������� ���������</button>
+            <p class="text-white-50">
+                Создавай собственные ходы и меняй их порядок.
+            </p>
+        </div>
 
-<p id="message"></p>
+        <div class="card shadow-lg border-0 mx-auto settings-card">
+            <div class="card-body p-4">
+
+                <p class="text-muted mb-3">
+                    <span class="me-2">⠿</span>
+                    Перетаскивай ходы, чтобы изменить их порядок.
+                </p>
+
+                <div id="moves"></div>
+
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button class="btn btn-outline-primary"
+                            onclick="addMove()">
+                        + Добавить ход
+                    </button>
+
+                    <button class="btn btn-primary"
+                            onclick="saveMoves()">
+                        Сохранить настройки
+                    </button>
+                </div>
+
+                <p id="message" class="mt-3 mb-0"></p>
+
+            </div>
+        </div>
+
+    </div>
+</div>
 
 <style>
+    .settings-page {
+        min-height: calc(100vh - 60px);
+        background: linear-gradient(135deg, #101827, #1e293b);
+        padding: 30px 0;
+    }
+
+    .settings-card {
+        max-width: 750px;
+        background: #f8fafc;
+        border-radius: 20px;
+    }
+
     #moves {
-        max-width: 500px;
-        margin: 20px 0;
+        max-width: 100%;
     }
 
     .move {
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 10px;
-        margin-bottom: 8px;
-        background: #eeeeee;
-        border-radius: 6px;
+        gap: 12px;
+        padding: 12px;
+        margin-bottom: 10px;
+        background: #e2e8f0;
+        border-radius: 12px;
         cursor: grab;
+        transition: background 0.2s, transform 0.2s;
     }
+
+        .move:hover {
+            background: #cbd5e1;
+        }
+
+        .move-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            height: 32px;
+            background: #334155;
+            color: white;
+            border-radius: 8px;
+            font-weight: bold;
+        }
 
         .move input {
             flex: 1;
-            padding: 6px;
+            min-width: 0;
         }
 
         .move button {
-            cursor: pointer;
+            flex-shrink: 0;
         }
 
     .dragging {
         opacity: 0.4;
     }
+
+
+
+
 </style>
 
 <script>
@@ -61,17 +127,34 @@
             item.draggable = true;
             item.dataset.index = index;
 
+
+            const number = document.createElement("span");
+            number.className = "move-number";
+            number.textContent = index + 1;
+
+
+            const dragHandle = document.createElement("span");
+            dragHandle.className = "drag-handle";
+            dragHandle.textContent = "⠿";
+            dragHandle.title = "Перетащить ход";
+            
             const input = document.createElement("input");
+            input.className = "form-control";
             input.value = move.name;
+            input.placeholder = "Название хода";
 
             input.addEventListener("input", () => {
                 moves[index].name = input.value;
             });
 
+
             const deleteButton = document.createElement("button");
-            deleteButton.textContent = "�������";
+            deleteButton.className = "btn btn-danger";
+            deleteButton.textContent = "Удалить";
             deleteButton.onclick = () => deleteMove(index);
 
+            item.appendChild(dragHandle);
+            item.appendChild(number);
             item.appendChild(input);
             item.appendChild(deleteButton);
 
@@ -90,10 +173,11 @@
             item.addEventListener("drop", event => {
                 event.preventDefault();
 
-                const fromIndex = Number(
-                    document.querySelector(".dragging").dataset.index
-                );
+                const draggingItem = document.querySelector(".dragging");
 
+                if (!draggingItem) return;
+
+                const fromIndex = Number(draggingItem.dataset.index);
                 const toIndex = index;
 
                 const [movedMove] = moves.splice(fromIndex, 1);
@@ -111,7 +195,7 @@
 
         if (!response.ok) {
             document.getElementById("message").textContent =
-                "�� ������� ������������� ��������";
+                "Не удалось сгенерировать название";
             return;
         }
 
@@ -151,7 +235,7 @@
             return;
         }
 
-        message.textContent = "��������� ������� ���������!";
+        message.textContent = "Настройки успешно сохранены!";
     }
 
     loadMoves();

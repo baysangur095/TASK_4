@@ -1,80 +1,73 @@
 ﻿
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8" />
-    <title>Rock Paper Scissors</title>
-    <a href="/Settings">Настройки ходов</a>
+<div class="game-page">
+    <div class="container py-5">
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            text-align: center;
-            margin-top: 70px;
-            background: #f4f4f4;
-        }
+        <div class="text-center mb-4">
+            <a href="/Settings" class="btn btn-outline-primary mb-3">
+                Настройки ходов
+            </a>
 
-        button {
-            padding: 12px 24px;
-            margin: 8px;
-            font-size: 16px;
-            cursor: pointer;
-        }
+            <h1 class="display-4 fw-bold">
+                Rock Paper Scissors
+            </h1>
 
-        #moves button {
-            background: white;
-            border: 1px solid #333;
-            border-radius: 6px;
-        }
+            <p class="text-muted">
+                Проверь свою удачу и победи компьютер!
+            </p>
+        </div>
 
-        #result {
-            margin-top: 25px;
-            font-size: 22px;
-            font-weight: bold;
-        }
+        <div class="card shadow-lg border-0 mx-auto game-card">
+            <div class="card-body p-4 p-md-5">
 
-        #hmac {
-            overflow-wrap: anywhere;
-            max-width: 600px;
-            margin: 15px auto;
-        }
-    </style>
-</head>
+                <div class="text-center mb-4">
+                    <button id="startButton"
+                            class="btn btn-primary btn-lg px-5"
+                            onclick="startGame()">
+                        Начать игру
+                    </button>
+                </div>
 
-<body>
+                <div id="hmac" class="game-hmac mb-4"></div>
 
-    <h1>Rock Paper Scissors</h1>
+                <h2 class="h4 text-center mb-3">
+                    Выбери свой ход
+                </h2>
 
-    <button id="startButton" onclick="startGame()">
-        Начать игру
-    </button>
+                <div id="moves"
+                     class="d-flex flex-wrap justify-content-center gap-2">
+                </div>
 
-    <p id="hmac"></p>
+                <div id="result" class="game-result mt-4 text-center">
+                </div>
 
-    <h2>Выбери ход:</h2>
-    <div id="moves"></div>
+            </div>
+        </div>
 
-    <div id="result"></div>
+    </div>
+</div>
+
 
     <script>
         let currentRoundId = null;
+        let currentHmac = null;
 
-        async function loadMoves() {
-            const response = await fetch("/api/Moves");
-            const moves = await response.json();
+            async function loadMoves() {
+        const response = await fetch("/api/Moves");
+        const moves = await response.json();
 
-            const container = document.getElementById("moves");
-            container.innerHTML = "";
+        const container = document.getElementById("moves");
+        container.innerHTML = "";
 
-            moves.forEach(move => {
-                const button = document.createElement("button");
+        moves.forEach(move => {
+            const button = document.createElement("button");
+            button.className = "btn btn-outline-primary btn-lg px-4";
+            button.textContent = move.name;
+            button.disabled = true;
+            button.onclick = () => finishGame(move.id);
 
-                button.textContent = move.name;
-                button.onclick = () => finishGame(move.id);
-
-                container.appendChild(button);
-            });
-        }
+            container.appendChild(button);
+        });
+    }
 
         async function startGame() {
             const response = await fetch("/api/Game/start", {
@@ -89,12 +82,19 @@
             const round = await response.json();
 
             currentRoundId = round.id;
+            currentHmac = round.hmac;
+
+            document.querySelectorAll("#moves button").forEach(button => {
+                button.disabled = false;
+            });
 
             document.getElementById("hmac").textContent =
                 "HMAC: " + round.hmac;
 
-            document.getElementById("result").textContent =
-                "Раунд начался! Выбирай ход.";
+            const resultElement = document.getElementById("result");
+
+            resultElement.className = "game-result mt-4 text-center";
+            resultElement.textContent = "Раунд начался! Выбирай ход.";
 
             document.getElementById("startButton").disabled = true;
         }
@@ -117,20 +117,38 @@
             });
 
             const data = await response.json();
+            console.log(data.result);
 
-            document.getElementById("result").textContent =
-                "Результат: " + data.result +
-                " | Компьютер выбрал: " + data.computerMove;
+            const resultElement = document.getElementById("result");
+
+            resultElement.className = "game-result mt-4 text-center p-3 rounded";
+
+            if (data.result === "PLAYER WIN") {
+                resultElement.classList.add("bg-success", "text-white");
+            } else if (data.result === "COMPUTER WIN") {
+                resultElement.classList.add("bg-danger", "text-white");
+            } else {
+                resultElement.classList.add("bg-secondary", "text-white");
+            }
+
+            resultElement.textContent =
+                data.result + " | Компьютер выбрал: " + data.computerMove;
 
             document.getElementById("hmac").textContent =
-                "Secret Key: " + data.secretKey;
+                "HMAC: " + currentHmac +
+                "\nSecret Key: " + data.secretKey;
 
             currentRoundId = null;
+
+            document.querySelectorAll("#moves button").forEach(button => {
+                button.disabled = true;
+            });
+
             document.getElementById("startButton").disabled = false;
         }
+
+        
 
         window.addEventListener("pageshow", loadMoves);
     </script>
 
-</body>
-</html>
